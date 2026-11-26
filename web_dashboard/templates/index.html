@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart City Streetlight Dimming Matrix | Jetson Orin Nano</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+      <div class="brand">
+        <div class="logo-pulse"></div>
+        <div class="title-group">
+          <h1>Smart City Streetlight Dimming Matrix</h1>
+          <span class="subtitle">NVIDIA Jetson Orin Nano Edge AI | Vision-Optimized Illumination</span>
+        </div>
+      </div>
+      <div class="header-badges">
+        <div class="badge platform-badge">
+          <span class="indicator-dot online"></span>
+          <span id="backend-label">Orin Nano TensorRT / Vision</span>
+        </div>
+        <div class="badge fps-badge">
+          <span class="label">FPS:</span>
+          <span id="fps-counter" class="val">30.0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-grid">
+      <!-- Left Column: Live Vision Feed & Matrix Spatial Visualizer -->
+      <section class="viewport-col">
+        <!-- Live Video Viewport -->
+        <div class="card video-card">
+          <div class="card-header">
+            <div class="header-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4V8z"/></svg>
+              <h2>Real-Time Edge Vision Stream</h2>
+            </div>
+            <div class="stream-stats">
+              <span id="active-source-badge" class="badge-source">Source: SYNTHETIC</span>
+              <span id="active-tracks-badge">0 Road Users Active</span>
+            </div>
+          </div>
+          <div class="video-container">
+            <img id="video-stream" src="/video_feed" alt="Live Stream" />
+            <div class="overlay-legend">
+              <span class="legend-item"><span class="dot ped"></span> Pedestrian (85% Halo)</span>
+              <span class="legend-item"><span class="dot veh"></span> Vehicle (100% Wave)</span>
+              <span class="legend-item"><span class="dot std"></span> Standby (15% Baseline)</span>
+            </div>
+          </div>
+
+          <!-- Video Input Source Selector -->
+          <div class="video-source-panel">
+            <div class="source-header">
+              <span>Real-Time Video Input:</span>
+              <div class="source-btn-group">
+                <button class="btn btn-sm btn-highlight" id="btn-src-night1" onclick="switchVideoSource('file', 'data/sample_videos/real_night_traffic.mp4')">🚗 Real Night Traffic</button>
+                <button class="btn btn-sm" id="btn-src-night2" onclick="switchVideoSource('file', 'data/sample_videos/city_night_traffic.mp4')">🏙️ City Night</button>
+                <button class="btn btn-sm btn-upload" id="btn-upload-file" onclick="triggerVideoUpload()">📁 Upload Video</button>
+                <button class="btn btn-sm" id="btn-src-usb" onclick="switchVideoSource('usb', 0)">📹 USB Webcam</button>
+                <button class="btn btn-sm" id="btn-src-rtsp" onclick="toggleRtspInput()">🌐 RTSP Stream</button>
+                <button class="btn btn-sm" id="btn-src-csi" onclick="switchVideoSource('csi', 0)">⚡ Jetson CSI</button>
+                <button class="btn btn-sm active" id="btn-src-synthetic" onclick="switchVideoSource('synthetic')">🎮 Synthetic</button>
+              </div>
+            </div>
+
+            <!-- Hidden File Input for video uploads -->
+            <input type="file" id="video-file-input" accept="video/mp4,video/avi,video/mov,video/mkv,video/*" style="display: none;" onchange="handleVideoUpload(event)" />
+
+            <!-- Video Upload Feedback Bar -->
+            <div id="upload-status" class="upload-status-row" style="display: none;"></div>
+
+            <!-- RTSP / Custom Stream Input Row -->
+            <div class="source-input-row" id="rtsp-input-container" style="display: none;">
+              <input type="text" id="rtsp-custom-url" placeholder="Enter RTSP or HTTP URL (e.g. http://192.168.1.5:8080/video or rtsp://...)" />
+              <button class="btn btn-primary btn-sm" onclick="applyCustomRtsp()">Connect Stream</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spatial Streetlight Matrix Grid -->
+        <div class="card matrix-card">
+          <div class="card-header">
+            <div class="header-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              <h2>Spatial Streetlight Dimming Matrix (Boulevard Array)</h2>
+            </div>
+            <span class="matrix-status" id="matrix-mode-badge">AI Autonomous Mode</span>
+          </div>
+          
+          <div class="matrix-poles-container" id="poles-grid">
+            <!-- Dynamically populated 6 poles -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Energy Analytics, Controls & Telemetry -->
+      <section class="analytics-col">
+        <!-- Day / Night Astronomical Clock Controller -->
+        <div class="card clock-card">
+          <div class="card-header">
+            <div class="header-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <h2>Day / Night Astronomical Clock</h2>
+            </div>
+            <div class="clock-mode-group">
+              <span class="clock-phase-badge" id="clock-phase-pill">🌙 NIGHT ACTIVE</span>
+            </div>
+          </div>
+          <div class="clock-content">
+            <div class="clock-display-row">
+              <div class="clock-time-val" id="clock-time-display">21:30</div>
+              <div class="clock-status-desc" id="clock-status-desc">
+                Night Mode: Smart AI Automation & Dimming Matrix Active
+              </div>
+            </div>
+
+            <!-- 24-Hour Slider -->
+            <div class="clock-slider-container">
+              <div class="slider-markers">
+                <span>00:00</span>
+                <span class="marker sunrise">☀️ 06:00 Sunrise</span>
+                <span>12:00</span>
+                <span class="marker sunset">🌙 18:30 Sunset</span>
+                <span>23:59</span>
+              </div>
+              <input type="range" id="time-slider" min="0" max="1439" step="5" value="1290" oninput="onTimeSliderChange(this.value)" />
+            </div>
+
+            <!-- Quick Preset Buttons -->
+            <div class="clock-btn-row">
+              <button class="btn btn-sm" onclick="setPresetTime('12:00')">☀️ Day (12:00 - Lights OFF)</button>
+              <button class="btn btn-sm" onclick="setPresetTime('21:30')">🌙 Night (21:30 - Automation ON)</button>
+              <button class="btn btn-sm" onclick="setPresetTime('06:05')">🌅 Sunrise (06:05)</button>
+              <button class="btn btn-sm" onclick="setPresetTime('18:35')">🌇 Sunset (18:35)</button>
+              <button class="btn btn-sm btn-outline" id="btn-sync-wallclock" onclick="toggleClockMode()">⏱️ Real Wall-Clock</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Energy KPI Summary -->
+        <div class="card energy-card">
+          <div class="card-header">
+            <div class="header-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <h2>Real-Time Energy & Carbon Savings</h2>
+            </div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box highlight">
+              <span class="kpi-label">Energy Saved vs Baseline HPS</span>
+              <div class="kpi-value-group">
+                <span class="kpi-num" id="savings-percent-hps">--%</span>
+                <span class="kpi-delta positive">REDUCTION</span>
+              </div>
+              <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="savings-bar-hps" style="width: 78%;"></div>
+              </div>
+            </div>
+
+            <div class="kpi-box">
+              <span class="kpi-label">Instant Power (Matrix vs HPS)</span>
+              <div class="kpi-value-group">
+                <span class="kpi-num" id="instant-power-smart">-- W</span>
+                <span class="kpi-denom">/ <span id="instant-power-hps">1500 W</span></span>
+              </div>
+            </div>
+
+            <div class="kpi-box">
+              <span class="kpi-label">Cumulative Energy Saved</span>
+              <div class="kpi-value-group">
+                <span class="kpi-num" id="cum-kwh-saved">0.000</span>
+                <span class="kpi-unit">kWh</span>
+              </div>
+            </div>
+
+            <div class="kpi-box">
+              <span class="kpi-label">Estimated Carbon Offset</span>
+              <div class="kpi-value-group">
+                <span class="kpi-num" id="cum-co2-saved">0.000</span>
+                <span class="kpi-unit">kg CO₂</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Municipal Operator Controls -->
+        <div class="card controls-card">
+          <div class="card-header">
+            <div class="header-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <h2>Municipal SCADA / Override Panel</h2>
+            </div>
+          </div>
+          <div class="controls-content">
+            <div class="btn-group">
+              <button class="btn btn-primary active" id="btn-auto" onclick="setOverride(null)">
+                AI Autonomous Vision
+              </button>
+              <button class="btn btn-danger" id="btn-emergency" onclick="setOverride(100)">
+                Emergency 100%
+              </button>
+              <button class="btn btn-secondary" id="btn-standby" onclick="setOverride(15)">
+                Force Standby (15%)
+              </button>
+            </div>
+            
+            <div class="slider-group">
+              <label for="override-slider">Manual Dimming Override Level: <span id="override-val">Auto</span></label>
+              <input type="range" id="override-slider" min="0" max="100" value="50" oninput="onSliderChange(this.value)">
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Road Users & Kinematics -->
+        <div class="card telemetry-card">
+          <div class="card-header">
+            <div class="header-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <h2>Detected Road Presence Profiles</h2>
+            </div>
+          </div>
+          <div class="telemetry-table-container">
+            <table class="telemetry-table">
+              <thead>
+                <tr>
+                  <th>Track ID</th>
+                  <th>Class</th>
+                  <th>Direction</th>
+                  <th>Speed</th>
+                  <th>Active Zone</th>
+                </tr>
+              </thead>
+              <tbody id="tracks-table-body">
+                <tr><td colspan="5" class="empty-state">Scanning Boulevard...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

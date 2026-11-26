@@ -1,0 +1,100 @@
+{
+  "matrix_metadata": {
+    "name": "Boulevard Matrix Alpha - 6 Poles",
+    "description": "Spatial grid mapping 6 consecutive smart LED poles covering bidirectional vehicular and pedestrian zones",
+    "total_poles": 6,
+    "camera_fov_orientation": "west_to_east"
+  },
+  "poles": [
+    {
+      "pole_id": "pole_01",
+      "name": "Pole #1 (West Approach)",
+      "position_meters": 0.0,
+      "nominal_power_w": 90.0,
+      "roi_polygon": [
+        [30, 280],
+        [230, 280],
+        [200, 680],
+        [10, 680]
+      ],
+      "forward_pole": "pole_02",
+      "reverse_pole": null,
+      "hardware_channel": 1
+    },
+    {
+      "pole_id": "pole_02",
+      "name": "Pole #2 (Crosswalk West)",
+      "position_meters": 25.0,
+      "nominal_power_w": 90.0,
+      "roi_polygon": [
+        [220, 280],
+        [430, 280],
+        [410, 680],
+        [190, 680]
+      ],
+      "forward_pole": "pole_03",
+      "reverse_pole": "pole_01",
+      "hardware_channel": 2
+    },
+    {
+      "pole_id": "pole_03",
+      "name": "Pole #3 (Mid-Boulevard North)",
+      "position_meters": 50.0,
+      "nominal_power_w": 90.0,
+      "roi_polygon": [
+        [420, 280],
+        [640, 280],
+        [630, 680],
+        [400, 680]
+      ],
+      "forward_pole": "pole_04",
+      "reverse_pole": "pole_02",
+      "hardware_channel": 3
+    },
+    {
+      "pole_id": "pole_04",
+      "name": "Pole #4 (Mid-Boulevard South)",
+      "position_meters": 75.0,
+      "nominal_power_w": 90.0,
+      "roi_polygon": [
+        [630, 280],
+        [850, 280],
+        [850, 680],
+        [620, 680]
+      ],
+      "forward_pole": "pole_05",
+      "reverse_pole": "pole_03",
+      "hardware_channel": 4
+    },
+    {
+      "pole_id": "pole_05",
+      "name": "Pole #5 (Crosswalk East)",
+      "position_meters": 100.0,
+      "nominal_power_w": 90.0,
+      "roi_polygon": [
+        [840, 280],
+        [1060, 280],
+        [1070, 680],
+        [840, 680]
+      ],
+      "forward_pole": "pole_06",
+      "reverse_pole": "pole_04",
+      "hardware_channel": 5
+    },
+    {
+      "pole_id": "pole_06",
+      "name": "Pole #6 (East Departure)",
+      "position_meters": 125.0,
+      "nominal_power_w": 90.0,
+      "roi_polygon": [
+        [1050, 280],
+        [1260, 280],
+        [1270, 680],
+        [1060, 680]
+      ],
+      "forward_pole": null,
+      "reverse_pole": "pole_05",
+      "hardware_channel": 6
+    }
+  ]
+}

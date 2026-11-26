@@ -1,0 +1,20 @@
+# Core Computer Vision & Mathematical Processing
+numpy>=1.23.5
+opencv-python>=4.8.0
+pyyaml>=6.0
+pydantic>=2.0.0
+
+# Real-Time Web Dashboard & Telemetry
+fastapi>=0.100.0
+uvicorn[standard]>=0.22.0
+websockets>=11.0
+jinja2>=3.1.2
+python-multipart>=0.0.9
+
+# Optional Jetson Hardware & Acceleration Libraries:
+# (These are installed on Jetson via JetPack or setup_jetson.sh)
+# Jetson.GPIO>=2.1.6
+# pycuda>=2022.2.2
+# ultralytics>=8.0.0
+# paho-mqtt>=1.6.1
+# pyserial>=3.5

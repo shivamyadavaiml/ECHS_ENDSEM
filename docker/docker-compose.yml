@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  smart-streetlight-matrix:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.jetson
+    container_name: smart_city_streetlight_matrix
+    restart: unless-stopped
+    runtime: nvidia
+    network_mode: host
+    privileged: true
+    devices:
+      - /dev/video0:/dev/video0
+      - /dev/nvhost-ctrl:/dev/nvhost-ctrl
+      - /dev/nvhost-ctrl-gpu:/dev/nvhost-ctrl-gpu
+    volumes:
+      - /tmp/argus_socket:/tmp/argus_socket
+      - ../data/logs:/app/data/logs
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all

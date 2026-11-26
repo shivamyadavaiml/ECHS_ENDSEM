@@ -1,0 +1,115 @@
+# ==============================================================================
+# Smart City Streetlight Dimming Matrix - System Configuration
+# Target Platform: NVIDIA Jetson Orin Nano (Compatible with PC/Host Dev)
+# ==============================================================================
+
+system:
+  device_name: "Jetson Orin Nano (Edge Node 01)"
+  location_id: "Sector-7-Boulevard"
+  log_level: "INFO"
+  enable_telemetry: true
+  telemetry_interval_s: 1.0
+
+camera:
+  # stream_type options: "synthetic", "file", "csi", "usb", "rtsp"
+  # - "synthetic": Built-in real-time physics simulation of vehicles/pedestrians
+  # - "file": Video file path (e.g., data/sample_videos/synthetic_street.mp4)
+  # - "csi": Jetson CSI Camera (uses nvarguscamerasrc via GStreamer)
+  # - "usb": V4L2 USB camera (e.g. /dev/video0 or device index 0)
+  # - "rtsp": IP Camera / Mobile App RTSP/HTTP stream (e.g. http://192.168.1.100:8080/video)
+  stream_type: "synthetic"
+  file_path: "data/sample_videos/synthetic_street.mp4"
+  csi_sensor_id: 0
+  usb_device_index: 0
+  rtsp_url: "rtsp://127.0.0.1:8554/live"
+  width: 1280
+  height: 720
+  fps: 30
+
+# ==============================================================================
+# Astronomical Day / Night Schedule & Manual Clock Settings
+# ==============================================================================
+schedule:
+  # clock_mode options: "system" (follows real wall-clock) or "manual" (manual clock slider)
+  clock_mode: "manual"
+  manual_time: "21:30"             # Default simulated clock (21:30 = Night, automation active)
+  day_start_time: "06:00"          # Sunrise (06:00 AM) - Streetlights turn OFF
+  night_start_time: "18:30"        # Sunset (06:30 PM) - Streetlights turn ON with automation
+  day_mode_level: 0.0              # 0.0% brightness during daytime (Lights completely OFF)
+  auto_advance_clock: false        # Set true to advance manual clock in accelerated real-time
+
+vision:
+  # backend options: "auto", "tensorrt", "onnx", "opencv_dnn", "ultralytics", "synthetic"
+  # - "auto": Detects Jetson TensorRT (.engine) > ONNX (.onnx) > PyTorch/Ultralytics
+  # - "tensorrt": Native high-throughput inference on Orin Nano Tensor Cores
+  backend: "auto"
+  model_path: "data/models/yolov8n.pt"
+  engine_path: "data/models/yolov8n.engine"
+  input_width: 640
+  input_height: 640
+  conf_threshold: 0.25
+  iou_threshold: 0.45
+  # COCO class IDs of interest:
+  # 0: person, 1: bicycle, 2: car, 3: motorcycle, 5: bus, 7: truck
+  target_classes: [0, 1, 2, 3, 5, 7]
+
+tracking:
+  tracker_type: "centroid_kf" # "centroid_kf" (Centroid + Kalman Filter) or "iou"
+  max_disappeared_frames: 20
+  min_hits: 3
+  speed_smoothing_factor: 0.7
+
+dimming:
+  # Illuminance standards compliance (EN 13201 / IESNA RP-8-21)
+  standby_level: 15.0               # Minimum safe standby brightness (%)
+  pedestrian_target_level: 85.0     # Full pedestrian visibility & safety halo (%)
+  vehicle_target_level: 100.0       # Vehicle headlights + road illumination (%)
+  bicycle_target_level: 75.0        # Cyclist zone illumination (%)
+  
+  # Smooth Slew / Transition Rates (% per second)
+  ramp_up_speed: 120.0              # Rapid ramp-up for immediate safety (< 1 sec)
+  ramp_down_speed: 18.0             # Gentle, human-comfortable decay rate
+  
+  # Hold times after object exits pole zone (seconds)
+  pedestrian_hold_time_s: 8.0       # Slower movement, higher linger requirement
+  vehicle_hold_time_s: 3.0          # Quick transition for fast clearance
+  
+  # Predictive Wave Anticipation (Leading Light Wave)
+  wave_anticipation_enabled: true
+  min_wave_speed_px_s: 70.0         # Minimum velocity to trigger forward wave
+  forward_wave_intensity: 75.0      # Brightness of the pole ahead of moving target (%)
+
+hardware:
+  # mode options: "mock", "jetson_gpio", "serial", "mqtt"
+  # - "mock": Software simulation with detailed logging & web dashboard sync
+  # - "jetson_gpio": Hardware PWM on Jetson Orin Nano 40-Pin Header
+  # - "serial": Sends byte packets to microcontrollers (ESP32/Arduino Dimmers)
+  # - "mqtt": Publishes to smart-city broker for DALI/LoRaWAN gateway bridges
+  mode: "mock"
+  pwm_frequency_hz: 1000
+  # Jetson 40-pin physical board numbers for LED driver PWM / Dimmer pins
+  gpio_pins:
+    pole_01: 32 # PWM0 (Pin 32)
+    pole_02: 33 # PWM2 (Pin 33)
+    pole_03: 15 # GPIO (Software PWM / Dimmer Channel 3)
+    pole_04: 29 # GPIO (Software PWM / Dimmer Channel 4)
+    pole_05: 31 # GPIO (Software PWM / Dimmer Channel 5)
+    pole_06: 37 # GPIO (Software PWM / Dimmer Channel 6)
+  serial_port: "/dev/ttyTHS1" # UART on Orin Nano
+  serial_baud: 115200
+  mqtt_broker: "localhost"
+  mqtt_port: 1883
+  mqtt_topic: "smartcity/streetlights/matrix"
+
+energy:
+  baseline_hps_wattage: 250.0       # Conventional High-Pressure Sodium baseline per pole (W)
+  baseline_led_wattage: 90.0        # Unmanaged 100% on LED luminaire baseline per pole (W)
+  luminaire_max_wattage: 90.0       # Max power consumption of smart LED luminaire (W)
+  driver_standby_overhead_w: 1.5    # Standby circuit power draw (W)
+  cost_per_kwh: 0.15                # Energy tariff ($ / kWh)
+  co2_kg_per_kwh: 0.709             # EPA standard carbon intensity (kg CO2 / kWh)
+
+dashboard:
+  host: "0.0.0.0"
+  port: 8000
+  stream_quality: 80
